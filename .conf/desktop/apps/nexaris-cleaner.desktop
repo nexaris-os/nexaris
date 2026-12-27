@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=Nexaris-Cleaner
+Type=Application
+Comment=Removes unwanted junk from your system.
+Terminal=true
+Exec=/boot/nexaris/nexaris-cleaner
+Icon=/var/lib/nexaris/nexaris-software/installed/desktop/icons/nexaris-icon.png
+Categories=ConsoleOnly;System;
+GenericName=Nexaris-Cleaner

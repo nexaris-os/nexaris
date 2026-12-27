@@ -1,0 +1,28 @@
+#!/bin/dash -e
+#////////////////////////////////////
+# Nexaris Function: Download and evaluate the Nexaris MOTD
+#
+#////////////////////////////////////
+# Created by MichaIng / micha@dietpi.com / nexaris.com
+#
+#////////////////////////////////////
+#
+# Info:
+# - Location: /boot/nexaris/func/nexaris-motd
+# - Called by nexaris-motd.service at boot, and daily via nexaris-motd.timer
+# - Downloads the MOTD script, evaluates it as nobody:nogroup, and stores only the resulting message as plain text to /run/nexaris/.nexaris_motd, to be shown by Nexaris-Banner
+# - The MOTD script needs to be POSIX-compliant, and is expected to set the "motd" variable.
+#////////////////////////////////////
+
+script=$(curl -sSfL -m 10 --retry 10 --retry-delay 5 --retry-max-time 90 --retry-all-errors 'https://nexaris.com/motd')
+# Evaluate as nobody:nogroup, passing the script as argument
+# shellcheck disable=SC2016
+motd=$(setpriv --reuid=65534 --regid=65534 --clear-groups -- dash -c '. /boot/nexaris/.hw_model; eval "$1"; printf "%s" "$motd"' - "$script")
+
+if [ "$motd" ]
+then
+	# install replaces any existing file, including symlinks, with a new regular file owned by root
+	printf '%s\n' "$motd" | install -m 0644 /dev/stdin /run/nexaris/.nexaris_motd
+else
+	rm -f /run/nexaris/.nexaris_motd
+fi

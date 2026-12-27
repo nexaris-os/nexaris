@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=Nexaris-Config
+Type=Application
+Comment=Feature rich config tool for Nexaris
+Terminal=true
+Exec=/boot/nexaris/nexaris-config
+Icon=/var/lib/nexaris/nexaris-software/installed/desktop/icons/nexaris-icon.png
+Categories=ConsoleOnly;System;
+GenericName=Nexaris-Config

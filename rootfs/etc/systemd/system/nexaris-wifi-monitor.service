@@ -1,0 +1,10 @@
+[Unit]
+Description=nexaris-wifi-monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/var/lib/nexaris/services/nexaris-wifi-monitor.sh
+
+[Install]
+WantedBy=multi-user.target

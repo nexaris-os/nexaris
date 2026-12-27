@@ -1,0 +1,14 @@
+[Unit]
+Description=Nexaris-RAMlog
+After=local-fs.target var-log.mount boot.mount -.mount
+Before=syslog.service rsyslog.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/mkdir -p /var/lib/nexaris/logs
+ExecStart=/bin/dash -c '/boot/nexaris/func/nexaris-ramlog 0 >> /var/lib/nexaris/logs/nexaris-ramlog.log 2>&1'
+ExecStop=/bin/dash -c '/boot/nexaris/func/nexaris-ramlog 1 > /var/lib/nexaris/logs/nexaris-ramlog.log 2>&1'
+
+[Install]
+WantedBy=multi-user.target

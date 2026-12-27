@@ -1,0 +1,26 @@
+#!/bin/dash
+{
+	#////////////////////////////////////
+	# Nexaris PreBoot Script
+	#
+	#////////////////////////////////////
+	# Created by Daniel Knight / daniel.knight@nexaris.com / nexaris.com
+	#
+	#////////////////////////////////////
+	#
+	# Info:
+	# - Location: /boot/nexaris/preboot
+	# - Runs on boot from nexaris-preboot.service before network and nexaris-postboot.service
+	#////////////////////////////////////
+
+	# Obtain hardware info: Do on every boot since some contained info can change, especially when allowing RPi SD card swap
+	/boot/nexaris/func/nexaris-obtain_hw_model
+	. /boot/nexaris/.hw_model
+
+	# Apply CPU governor and settings on physical machines
+	[ "$G_HW_MODEL" = 20 ] || [ "$G_HW_MODEL" = 75 ] || /boot/nexaris/func/nexaris-set_cpu
+
+	#-----------------------------------------------------------------------------------
+	exit 0
+	#-----------------------------------------------------------------------------------
+}

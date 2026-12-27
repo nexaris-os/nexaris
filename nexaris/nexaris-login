@@ -1,0 +1,298 @@
+#!/bin/bash
+{
+	#////////////////////////////////////
+	# Nexaris Login Script
+	#
+	#////////////////////////////////////
+	# Created by Daniel Knight / daniel.knight@nexaris.com / nexaris.com
+	#
+	#////////////////////////////////////
+	#
+	# Info:
+	# - Location: /boot/nexaris/nexaris-login
+	# - Called in interactive bash shells from: /etc/bashrc.d/nexaris.bash
+	#////////////////////////////////////
+
+	#/////////////////////////////////////////////////////////////////////////////////////
+	# Globals
+	#/////////////////////////////////////////////////////////////////////////////////////
+	readonly FP_NEXARIS_FIRSTRUNSETUP_LOG='/var/lib/nexaris/logs/nexaris-firstrun-setup.log'
+	readonly FP_NEXARIS_FIRSTRUNSETUP_PID='/tmp/.nexaris-login_firstrun_setup.pid' # PID and flag to detect and avoid concurrent first run setup
+	readonly FP_NEXARIS_FIRSTRUNSETUP_ERR='/tmp/.nexaris-login_firstrun_setup_err' # Error flag to allow a second instance kill and repeat first run setup
+
+	# AutoStart after autologin
+	# - $1: AutoStart index
+	Run_AutoStart()
+	{
+		local auto_start_index=$1
+
+		# Kodi
+		if (( $auto_start_index == 1 ))
+		then
+			exec kodi --standalone
+
+		# Desktop autologin (for root user only, as non-root user autologins are done via LightDM service since v7.2)
+		elif (( $auto_start_index == 2 ))
+		then
+			unset -v G_NEXARIS_LOGIN
+			exec startx
+
+		# OpenTyrian
+		elif (( $auto_start_index == 4 ))
+		then
+			exec /usr/games/opentyrian/run
+
+		# Nexaris-CloudShell
+		elif (( $auto_start_index == 5 ))
+		then
+			exec /boot/nexaris/nexaris-cloudshell 1
+
+		# Amiberry standard boot
+		elif (( $auto_start_index == 8 ))
+		then
+			exec systemctl start amiberry
+
+		# DXX-Rebirth
+		elif (( $auto_start_index == 9 ))
+		then
+			exec /mnt/nexaris_userdata/dxx-rebirth/run.sh
+
+		# CAVA
+		elif (( $auto_start_index == 10 ))
+		then
+			# Disable screen blanking
+			setterm --blank 0 --powersave off
+
+			# Wait for MPD FIFO
+			local count=1 timeout=10
+			until [[ -e '/tmp/mpd.fifo' ]]
+			do
+				(( $count > $timeout )) && { echo '[FAILED] Waiting for MPD FIFO timed out. Aborting...'; return 1; }
+				echo "[ INFO ] Waiting for MPD FIFO before starting CAVA ($count/$timeout)"
+				sleep 1
+				((count++))
+			done
+
+			# Start CAVA
+			exec cava
+
+		# Chromium
+		elif (( $auto_start_index == 11 ))
+		then
+			exec /var/lib/nexaris/nexaris-software/installed/chromium-autostart.sh
+
+		# Custom script after autologin
+		elif [[ $auto_start_index == 17 && -f '/var/lib/nexaris/nexaris-autostart/custom.sh' ]]
+		then
+			chmod +x /var/lib/nexaris/nexaris-autostart/custom.sh
+			echo '[ INFO ] Starting Nexaris-AutoStart custom script...'
+			exec /var/lib/nexaris/nexaris-autostart/custom.sh
+		fi
+	}
+
+	# Force interactive prompt on unexpected state or failure, to allow user choice to retry or exit
+	Prompt_on_Failure()
+	{
+		/boot/nexaris/func/nexaris-banner 0
+
+		# Force interactive mode to show G_WHIP error prompts
+		# - NB: We need to write this to nexaris.txt as well to not have it overwritten on next loop.
+		export G_INTERACTIVE=1
+		G_CONFIG_INJECT 'AUTO_SETUP_AUTOMATED=' 'AUTO_SETUP_AUTOMATED=0' /boot/nexaris.txt
+		# - Disable autologin, which is forced with AUTO_SETUP_AUTOMATED=1, but not needed for an interactive setup.
+		#   Furthermore it causes issues when the interactive setup is not wanted via TTY1 but via SSH or serial console: https://github.com/nexaris-os/nexaris/issues/4555#issuecomment-908944285
+		rm -f /etc/systemd/system/{getty@tty1,console-getty}.service.d/nexaris-autologin.conf
+
+		local pid_loginerror=$$
+		[[ -f $FP_NEXARIS_FIRSTRUNSETUP_ERR ]] && pid_loginerror=$(<"$FP_NEXARIS_FIRSTRUNSETUP_ERR")
+		if [[ $pid_loginerror != "$$" ]]
+		then
+			G_WHIP_BUTTON_OK_TEXT='Take over' G_WHIP_BUTTON_CANCEL_TEXT='Retry'
+			G_WHIP_DEFAULT_ITEM='yes' G_WHIP_YESNO "[FAILED] First run setup failed on another screen (PID=$pid_loginerror).
+\nYou can <Take over> the error handling on this screen and kill the other Nexaris-Login session.
+\nElse you can finish the error handling on the other Nexaris-Login session and <Retry> the login script on this session afterwards." || return
+			kill -9 "$pid_loginerror"
+			[[ -f $FP_NEXARIS_FIRSTRUNSETUP_PID ]] && rm "$FP_NEXARIS_FIRSTRUNSETUP_PID"
+		fi
+
+		echo $$ > "$FP_NEXARIS_FIRSTRUNSETUP_ERR"
+		if G_WHIP_DEFAULT_ITEM='yes' G_WHIP_YESNO "[FAILED] First run setup failed\n
+An error has occurred either during first run update or installs.\n
+First run setup will now attempt to re-apply the last step, forced as interactive run.
+If this repeatedly fails, please collect all terminal output and the content of $FP_NEXARIS_FIRSTRUNSETUP_LOG if available and report this issue to: https://github.com/nexaris-os/nexaris/issues\n
+Would you like to restart the first run setup and installation?"
+		then
+			# Reset and force re-run of first run setup
+			rm "$FP_NEXARIS_FIRSTRUNSETUP_ERR"
+			killall -qw nexaris-software nexaris-update
+			echo 0 > /boot/nexaris/.install_stage
+
+		else
+			rm "$FP_NEXARIS_FIRSTRUNSETUP_ERR"
+			exit 1
+		fi
+	}
+
+	# First Run Setup
+	Run_Nexaris_First_Run_Setup()
+	{
+		# Set non-interactive if automated first run setup has been chosen
+		grep -q '^[[:blank:]]*AUTO_SETUP_AUTOMATED=1' /boot/nexaris.txt && export G_INTERACTIVE=0
+
+		# Prompt and wait if this script runs in other session already
+		local pid_firstrunsetup=$$
+		[[ -f $FP_NEXARIS_FIRSTRUNSETUP_PID ]] && pid_firstrunsetup=$(<"$FP_NEXARIS_FIRSTRUNSETUP_PID")
+
+		# Unknown install state/First run setup failed in other session, forcing interactive whiptail prompt. Allow to take over and repeat on this session.
+		if [[ -f $FP_NEXARIS_FIRSTRUNSETUP_ERR ]]
+		then
+			Prompt_on_Failure
+
+		elif [[ $pid_firstrunsetup != "$$" ]]
+		then
+			local additional_text='Please resume setup on the active screen.'
+			[[ $G_INTERACTIVE == 0 ]] && additional_text='Automated setup is in progress. The system might be rebooted in between.'
+
+			G_WHIP_MSG "[ INFO ] Nexaris first run setup is currently running on another screen (PID=$pid_firstrunsetup).\n\n$additional_text"
+
+			local restart_loop_delay=5
+			G_NEXARIS-NOTIFY 2 "Waiting $restart_loop_delay seconds before checking again. Please wait... (Press CTRL+C to abort)"
+			G_SLEEP "$restart_loop_delay"
+
+		elif (( $EUID ))
+		then
+			G_WHIP_MSG '[ WARN ] root permissions required
+\nTo finish the Nexaris first run setup, this script will now try to rerun itself with "sudo".
+\nIf this fails, please login as user "root" with password "nexaris", respectively the one you chose via "nexaris.txt".'
+			G_CHECK_ROOT_USER
+			exit 1
+
+		# Proceed with 1st run setup
+		else
+			# Prevent re-run from another session.
+			echo $$ > "$FP_NEXARIS_FIRSTRUNSETUP_PID"
+			# - Always remove PID file when script is exited/terminated/killed
+			trap '[[ -f $FP_NEXARIS_FIRSTRUNSETUP_PID ]] && rm $FP_NEXARIS_FIRSTRUNSETUP_PID' EXIT
+
+			# Check whether ext3/4 root filesystems have a journal
+			if [[ $G_NEXARIS_INSTALL_STAGE == 0 && $G_ROOTFS_DEV && $(findmnt -Ufnro FSTYPE /) == 'ext'[34] ]]
+			then
+				# Access to block device: check via tune2fs
+				if [[ -b $G_ROOTFS_DEV ]]
+				then
+					tune2fs -l "$G_ROOTFS_DEV" | grep -q 'has_journal' || {
+						# shellcheck disable=SC2016
+						G_WHIP_MSG '[FAILED] ext3 or ext4 rootfs without journal detected
+\next3 and ext4 root filesystems are expected to contain a filesystem journal to protect against data loss. That it is missing is most likely the result of a failed resize script. Please collect the output of the following commands and open an issue on our GitHub repository or forum:
+\njournalctl -u nexaris-fs_partition_resize
+cat /var/lib/nexaris/logs/fs_partition_resize.log
+\nGitHub: https://github.com/nexaris-os/nexaris/issues
+Forum: https://nexaris.com/forum/c/troubleshooting/10
+\nIf you aim to solve this yourself, the resize script is located at /var/lib/nexaris/services/fs_partition_resize.sh. Alternatively, a journal can be added with "tune2fs -j $G_ROOTFS_DEV".
+Let us know if you actually intend to run this system without journal. This check is done on first boot only, hence adding it temporarily and removing it afterwards works.'
+						exit 1
+					}
+
+				# No access to block device (i.e. container system), but procfs exposes the journal properties: use a missing entry for the rootfs as fallback indicator
+				elif [[ -d '/proc/fs/jbd2' && ! -f /proc/fs/jbd2/${G_ROOTFS_DEV#/dev/}/info ]]
+				then
+					# Show a warning, but allow to proceed, since this can only be solved from the host, or may be unnecessary for throwaway build/test containers
+					G_WHIP_MSG "[ WARN ] ext3 or ext4 rootfs without journal detected
+\next3 and ext4 root filesystems are expected to contain a filesystem journal to protect against data loss. It is missing since the detected rootfs device node $G_ROOTFS_DEV was not found, where we assume the image was started as container without block device access. You may want to open an issue at our GitHub or forum if this assumption is false.
+\nIf this is a container, the journal can be created on the container host using the command \"tune2fs -j /dev/loop0p1\", with the loop device node as example. If this is a temporary image for testing or building, you may ignore this warning."
+				fi
+			fi
+
+			# 1st run nexaris-update
+			if (( $G_NEXARIS_INSTALL_STAGE == 0 ))
+			then
+				# Start Nexaris-Update
+				/boot/nexaris/nexaris-update 1 2>&1 | tee "$FP_NEXARIS_FIRSTRUNSETUP_LOG" # Sets /boot/nexaris/.install_stage > G_NEXARIS_INSTALL_STAGE=1
+
+				# Prompt on failure
+				(( $(</boot/nexaris/.install_stage) == 1 )) || Prompt_on_Failure
+
+			# 1st run nexaris-software installs
+			elif (( $G_NEXARIS_INSTALL_STAGE == 1 ))
+			then
+				# Start Nexaris-Software
+				/boot/nexaris/nexaris-software 2>&1 | tee -a "$FP_NEXARIS_FIRSTRUNSETUP_LOG" # Sets /boot/nexaris/.install_stage > G_NEXARIS_INSTALL_STAGE=2
+
+				# Prompt on failure
+				(( $(</boot/nexaris/.install_stage) == 2 )) || Prompt_on_Failure
+			fi
+
+			# Exit script here is an automatic reboot is done
+			G_CHECK_KERNEL || exit 0
+		fi
+	}
+
+	Main()
+	{
+		# Prevent automated nested nexaris-login calls from subshells
+		export G_NEXARIS_LOGIN=1
+
+		while :
+		do
+			# Normal Login
+			if [[ -f '/boot/nexaris/.install_stage' && $(</boot/nexaris/.install_stage) == 2 ]]
+			then
+				# Check user login passwords if first run setup was automated and hence created this flag, to prompt for a change if the default password is still used
+				if [[ $UID == 0 && -f '/var/lib/nexaris/.check_user_passwords' ]]
+				then
+					# Terminate password dialogues of other sessions (e.g. unattended local console) via their parent nexaris-login, to take over
+					for i in $(pgrep -f '^/bin/bash /boot/nexaris/nexaris-login$')
+					do
+						[[ $i == "$$" ]] && continue
+						pgrep -P "$i" -f 'nexaris-set_software password users check' > /dev/null || continue
+						pkill -P "$i"
+						kill "$i"
+					done
+					/boot/nexaris/func/nexaris-set_software password users check
+				fi
+
+				# Show Nexaris banner if not disabled via ~/.hushlogin
+				[[ -f ~/.hushlogin ]] || /boot/nexaris/func/nexaris-banner 1
+
+				# Nexaris-AutoStart
+				# - Skip if this is a desktop/X session already
+				[[ $DISPLAY ]] && break
+				# - Skip if autologin is not enabled
+				[[ -f '/etc/systemd/system/getty@tty1.service.d/nexaris-autologin.conf' ]] || break
+				# - Skip if this is not the main TTY1
+				[[ $(readlink -f /proc/$$/fd/1) == '/dev/tty1' ]] || break
+				# - Skip if there is no Nexaris-AutoStart config
+				[[ -f '/boot/nexaris/.nexaris-autostart_index' ]] || break
+
+				Run_AutoStart "$(</boot/nexaris/.nexaris-autostart_index)"
+				break
+			fi
+
+			# Import Nexaris-Globals -----------------------------------------
+			. /boot/nexaris/func/nexaris-globals
+			G_PROGRAM_NAME='Nexaris-Login'
+			#G_INIT
+			# Import Nexaris-Globals -----------------------------------------
+
+			# First run setup
+			if [[ $G_NEXARIS_INSTALL_STAGE == [01] ]]
+			then
+				/boot/nexaris/func/nexaris-banner 0
+				Run_Nexaris_First_Run_Setup
+
+			# Unknown install state
+			else
+				Prompt_on_Failure
+			fi
+		done
+	}
+
+	#/////////////////////////////////////////////////////////////////////////////////////
+	# Main Loop
+	#/////////////////////////////////////////////////////////////////////////////////////
+	Main
+
+	#-----------------------------------------------------------------------------------
+	exit 0
+	#-----------------------------------------------------------------------------------
+}

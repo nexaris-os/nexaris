@@ -1,0 +1,167 @@
+#!/bin/bash
+{
+	#////////////////////////////////////
+	# Nexaris Survey Script
+	#
+	#////////////////////////////////////
+	# Created by Daniel Knight / daniel.knight@nexaris.com / nexaris.com
+	#
+	#////////////////////////////////////
+	#
+	# Info:
+	# - Allows to send Nexaris usage info via SFTP to Nexaris server
+	# - Includes hardware info, Nexaris version+branch, installed software, benchmark results and some setup info
+	# - No private data is sent, no one can identify you.
+	# - Runs after every nexaris-update and nexaris-software install, if user opted in
+	# - Summary can be visited at: https://nexaris.com/survey/
+	# - Allows the Nexaris project to focus development based on popularity
+	# - Further info: https://nexaris-os.github.io/nexaris_tools/#nexaris-survey
+	#
+	# Usage:
+	# - /boot/nexaris/nexaris-survey		Interactive menu to opt in or out
+	# - /boot/nexaris/nexaris-survey 1	Non-interactively send survey data or empty file, based on previous user choice
+	#
+	# File sent format: $G_HW_UUID.txt
+	#////////////////////////////////////
+
+	# Import Nexaris-Globals --------------------------------------------------------------
+	. /boot/nexaris/func/nexaris-globals
+	readonly G_PROGRAM_NAME='Nexaris-Survey'
+	G_CHECK_ROOT_USER "$@"
+	G_INIT
+	# Import Nexaris-Globals --------------------------------------------------------------
+
+	# Grab input
+	[[ $1 == 1 ]] && INPUT=1 || INPUT=0
+
+	readonly FP_UPLOAD="$G_HW_UUID.txt"
+
+	Generate_File(){
+
+		# Nexaris version
+		local version="$G_NEXARIS_VERSION_CORE.$G_NEXARIS_VERSION_SUB"
+
+		# Current Git owner/branch
+		local gitbranch="$G_GITOWNER/$G_GITBRANCH"
+
+		# Active network interface
+		local network_interface=$(G_GET_NET -q iface)
+		[[ $network_interface ]] || network_interface='NONE'
+
+		# Autostart index
+		local autostart_index
+		[[ -f '/boot/nexaris/.nexaris-autostart_index' ]] && read -r autostart_index < /boot/nexaris/.nexaris-autostart_index
+		[[ $autostart_index ]] || autostart_index=0
+
+		# rootfs on SD card/eMMC?
+		local mmc=0
+		[[ $G_ROOTFS_DEV == '/dev/mmcblk'* ]] && mmc=1
+
+		cat << _EOF_ > "$FP_UPLOAD"
+((aNEXARIS_VERSION[$version]++))
+((aGIT_BRANCH[$gitbranch]++))
+((aDEVICE_NAME[$G_HW_MODEL_NAME]++))
+((aCPU_ARCH[$G_HW_ARCH_NAME]++))
+((aCPU_COUNT[$G_HW_CPU_CORES]++))
+((aDISTRO_VERSION[$G_DISTRO_NAME]++))
+((aAUTOSTART_OPTION[\${aAUTOSTART_NAME[$autostart_index]:=$autostart_index}]++))
+((aAUTO_SETUP_AUTOMATED[$(grep -cm1 '^[[:blank:]]*AUTO_SETUP_AUTOMATED=1' /boot/nexaris.txt)]++))
+((aNETWORK_INTERFACE[$network_interface]++))
+MMC=$mmc
+_EOF_
+
+		# RPi: Raspbian/Raspberry Pi OS (32-bit) or Debian/Raspberry Pi OS (64-bit)?
+		(( $G_HW_MODEL < 10 )) && echo "((aRASPBIAN[$G_RASPBIAN]++))" >> "$FP_UPLOAD"
+
+		# Nexaris-Software installs
+		[[ -f '/boot/nexaris/.installed' ]] && while read -r software
+		do
+			software=${software##*[}
+			software=${software%%]*}
+			if disable_error=1 G_CHECK_VALIDINT "$software"
+			then
+				# Legacy numeric software ID
+				echo "((aSOFTWARE[\${aSOFTWARE_NAME${G_NEXARIS_VERSION_CORE}_${G_NEXARIS_VERSION_SUB}[$software]:=$software}]++))" >> "$FP_UPLOAD"
+
+			elif [[ $software =~ ^[[:alnum:]]+$ ]]
+			then
+				# Named software ID
+				echo "SOFTWARE=$software" >> "$FP_UPLOAD"
+			fi
+
+		done < <(grep ']=2$' /boot/nexaris/.installed)
+
+		# Nexaris-Benchmark results
+		[[ -f '/var/lib/nexaris/nexaris-benchmark/results' ]] && cat /var/lib/nexaris/nexaris-benchmark/results >> "$FP_UPLOAD"
+
+	}
+
+	Send_File(){
+
+		# Validate file name
+		[[ $FP_UPLOAD =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.txt$ ]] || { G_NEXARIS-NOTIFY 1 "Skipping survey handling as the survey UUID \"${FP_UPLOAD%.txt}\" is invalid..."; return 1; }
+
+		if (( $OPTED_IN ))
+		then
+			G_NEXARIS-NOTIFY 2 'Survey data upload is disabled until Nexaris publishes a verified SSH host key. No network request was made.'
+		else
+			[[ -f $FP_UPLOAD ]] && G_EXEC rm "$FP_UPLOAD"
+			G_NEXARIS-NOTIFY 2 'Survey data upload and remote removal are disabled until the Nexaris server identity is verified. Local survey data was removed.'
+		fi
+		return 0
+	}
+
+	#/////////////////////////////////////////////////////////////////////////////////////
+	# Main Loop
+	#/////////////////////////////////////////////////////////////////////////////////////
+	# Read opt in/out choice: 1=yes and send data | 0=no and purge data
+	OPTED_IN=$(sed -n '/^[[:blank:]]*SURVEY_OPTED_IN=[01]$/{s/^[^=]*=//p;q}' /boot/nexaris.txt)
+	# - No (valid) choice done yet
+	if [[ $OPTED_IN != [01] ]]
+	then
+		# Do not send data without user interactively opted in!
+		OPTED_IN=0
+		# Ask for choice, if interactive
+		(( $G_INTERACTIVE )) && INPUT=0
+	fi
+
+	# Interactive menu
+	until (( $INPUT ))
+	do
+		G_WHIP_MENU_ARRAY=(
+
+			'Show' ': Show me the upload file content'
+			'1' ': Opt in for a future upload (none is sent currently)'
+			'0' ': Opt out and remove local survey data'
+		)
+
+		G_WHIP_DEFAULT_ITEM=$OPTED_IN
+		if G_WHIP_MENU 'Nexaris-Survey would like to collect anonymous usage statistics.
+This allows us to focus development based on popularity.
+ - NO private data will be collected and NO ONE can identify you based on it.
+ - Uploads are currently disabled until the Nexaris server identity is verified.
+ - Opting in only saves your preference; no data is sent currently.
+ - Current survey statistics can be reviewed at: https://nexaris.com/survey/
+\nWould you like to join Nexaris-Survey?'
+		then
+			if [[ $G_WHIP_RETURNED_VALUE == 'Show' ]]
+			then
+				Generate_File
+				G_WHIP_VIEWFILE "$FP_UPLOAD"
+				continue # Stay in loop
+			else
+				OPTED_IN=$G_WHIP_RETURNED_VALUE
+				G_CONFIG_INJECT 'SURVEY_OPTED_IN=' "SURVEY_OPTED_IN=$OPTED_IN" /boot/nexaris.txt
+			fi
+		fi
+
+		break
+	done
+
+	# Send data if opted in or empty file if opted out
+	Send_File
+
+	#-----------------------------------------------------------------------------------
+	exit $?
+	#-----------------------------------------------------------------------------------
+}

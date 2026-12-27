@@ -1,0 +1,12 @@
+[Unit]
+Description=Nexaris-PostBoot
+After=nexaris-preboot.service
+
+[Service]
+Type=idle
+RemainAfterExit=yes
+StandardOutput=tty
+ExecStart=/boot/nexaris/postboot
+
+[Install]
+WantedBy=multi-user.target

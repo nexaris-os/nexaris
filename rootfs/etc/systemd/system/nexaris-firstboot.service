@@ -1,0 +1,16 @@
+[Unit]
+Description=Nexaris-FirstBoot setup
+Requisite=nexaris-preboot.service
+After=nexaris-preboot.service
+Wants=getty-pre.target
+Before=network-pre.target getty-pre.target nexaris-postboot.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StandardOutput=tty
+ExecStartPre=/bin/mkdir -p /var/lib/nexaris/logs
+ExecStart=/bin/dash -c '/var/lib/nexaris/services/nexaris-firstboot.bash 2>&1 | tee /var/lib/nexaris/logs/nexaris-firstboot.log'
+
+[Install]
+WantedBy=multi-user.target

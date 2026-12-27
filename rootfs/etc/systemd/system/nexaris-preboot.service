@@ -1,0 +1,15 @@
+[Unit]
+Description=Nexaris-PreBoot
+After=nexaris-ramlog.service
+Wants=network-pre.target
+Before=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StandardOutput=journal+console
+SyslogIdentifier=Nexaris-PreBoot
+ExecStart=/boot/nexaris/preboot
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#0d121e">
+	<meta name="description" content="Nexaris is a lightweight Debian-based operating system, optimised for single-board computers.">
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="Nexaris — Lightweight justice for your SBC">
+	<meta property="og:description" content="A lightweight Debian-based operating system, optimised for single-board computers.">
+	<meta property="og:image" content="assets/nexaris-logo_720x720.png">
+	<title>Nexaris — Lightweight justice for your SBC</title>
+	<link rel="icon" type="image/png" sizes="32x32" href="assets/nexaris-logo_32x32.png">
+	<link rel="apple-touch-icon" sizes="180x180" href="assets/nexaris-logo_180x180.png">
+	<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+	<header class="site-header">
+		<a class="brand" href="#top" aria-label="Nexaris home">
+			<img src="assets/nexaris-logo_32x32.png" alt="">
+			<span>NEXARIS</span>
+		</a>
+		<nav aria-label="Main navigation">
+			<a href="#features">Features</a>
+			<a href="#software">Software</a>
+			<a href="#downloads">Downloads</a>
+			<a href="documentation.html">Docs</a>
+			<a href="https://github.com/nexaris-os/nexaris/discussions">Forum</a>
+			<a href="https://nexaris-os.blogspot.com/">Blog</a>
+			<a href="https://github.com/nexaris-os/nexaris">Source</a>
+		</nav>
+	</header>
+
+	<main id="top">
+		<section class="hero">
+			<div class="hero-copy">
+				<p class="eyebrow">Optimised. Simplified. For everyone.</p>
+				<h1>Make more of<br>your <span>single-board computer.</span></h1>
+				<p class="lede">Nexaris is a lightweight Debian-based operating system built to make your board feel fast, useful, and yours.</p>
+				<div class="hero-actions">
+					<a class="button button-primary" href="#getting-started">Explore Nexaris</a>
+					<a class="button button-secondary" href="https://github.com/nexaris-os/nexaris">View the source <span aria-hidden="true">↗</span></a>
+				</div>
+			</div>
+			<div class="hero-mark">
+				<div class="logo-glow"></div>
+				<img src="assets/nexaris-logo_256x256.png" alt="Nexaris blue and violet orbital emblem">
+			</div>
+		</section>
+
+		<div class="ticker" aria-label="Nexaris principles">
+			<span>LIGHTWEIGHT</span><i></i><span>DEBIAN-BASED</span><i></i><span>MADE FOR SBCs</span><i></i><span>OPEN SOURCE</span>
+		</div>
+
+		<section class="intro section-wrap" id="features">
+			<div class="section-heading">
+				<p class="eyebrow">A capable system, without the overhead</p>
+				<h2>Your hardware.<br><span>Put to better use.</span></h2>
+			</div>
+			<p class="intro-copy">Nexaris keeps resource use low and puts practical tools close at hand. Build a home server, a media center, a desktop, or something entirely your own.</p>
+		</section>
+
+		<section class="feature-grid section-wrap" aria-label="Nexaris features">
+			<article class="feature-card">
+				<span class="card-number">01 / THE SYSTEM</span>
+				<div class="card-icon" aria-hidden="true">⌁</div>
+				<h3>Lean Debian base</h3>
+				<p>A minimal foundation designed to keep resource use low and leave room for the services and tools you choose.</p>
+				<a href="https://github.com/nexaris-os/nexaris">How Nexaris is built <span aria-hidden="true">→</span></a>
+			</article>
+			<article class="feature-card">
+				<span class="card-number">02 / SOFTWARE</span>
+				<div class="card-icon" aria-hidden="true">＋</div>
+				<h3>Ready-to-run software</h3>
+				<p>Find and install popular applications with <code>nexaris-software</code>, which handles setup and service configuration.</p>
+				<a href="#software">Explore software categories <span aria-hidden="true">→</span></a>
+			</article>
+			<article class="feature-card">
+				<span class="card-number">03 / CONFIGURATION</span>
+				<div class="card-icon card-icon-sliders" aria-hidden="true">☷</div>
+				<h3>System configuration</h3>
+				<p>Use <code>nexaris-config</code> and focused tools to adjust hardware, network, and system settings.</p>
+				<a href="https://github.com/nexaris-os/nexaris">See the project source <span aria-hidden="true">→</span></a>
+			</article>
+			<article class="feature-card">
+				<span class="card-number">04 / MAINTENANCE</span>
+				<div class="card-icon card-icon-spark" aria-hidden="true">↻</div>
+				<h3>Backup and updates</h3>
+				<p>Keep your system maintained with dedicated backup, cleanup, and update tools.</p>
+				<a href="https://github.com/nexaris-os/nexaris">Explore Nexaris tools <span aria-hidden="true">→</span></a>
+			</article>
+			<article class="feature-card">
+				<span class="card-number">05 / BENCHMARKS</span>
+				<div class="card-icon card-icon-sliders" aria-hidden="true">⌁</div>
+				<h3>Measure your system</h3>
+				<p>Run CPU, memory, storage, and local network benchmarks with <code>nexaris-benchmark</code>.</p>
+				<a href="#benchmarks">About benchmark results <span aria-hidden="true">→</span></a>
+			</article>
+			<article class="feature-card">
+				<span class="card-number">06 / AUTOMATION</span>
+				<div class="card-icon card-icon-spark" aria-hidden="true">✳</div>
+				<h3>Automate first boot</h3>
+				<p>Prepare <code>nexaris.txt</code> before powering on to configure a Nexaris installation with less manual setup.</p>
+				<a href="#getting-started">See the getting-started steps <span aria-hidden="true">→</span></a>
+			</article>
+		</section>
+
+		<section class="software-section section-wrap" id="software">
+			<div class="section-heading">
+				<p class="eyebrow">One system, many ways to use it</p>
+				<h2>Find your next<br><span>project.</span></h2>
+			</div>
+			<p class="software-intro">The Nexaris software catalog covers a wide range of self-hosted and desktop projects. Browse the catalog on your Nexaris system with <code>nexaris-software</code>.</p>
+			<div class="software-categories">
+				<span>Desktop environments</span>
+				<span>Remote access</span>
+				<span>Media and audio</span>
+				<span>Downloads and torrents</span>
+				<span>Cloud and backup</span>
+				<span>Gaming</span>
+				<span>Home automation</span>
+				<span>Networking and VPN</span>
+				<span>Web servers and databases</span>
+				<span>DNS and ad blocking</span>
+				<span>File servers</span>
+				<span>Printing</span>
+			</div>
+			<p class="software-footnote">Availability depends on the device, Debian release, and current software catalog.</p>
+		</section>
+
+		<section class="benchmarks section-wrap" id="benchmarks">
+			<div class="benchmark-mark" aria-hidden="true">
+				<span class="benchmark-ring"></span>
+				<span class="benchmark-core">N</span>
+			</div>
+			<div>
+				<p class="eyebrow">Know what your hardware can do</p>
+				<h2>Benchmarks,<br><span>on your terms.</span></h2>
+				<p><code>nexaris-benchmark</code> can measure CPU, RAM, filesystem, and LAN performance. Results are saved locally on your system.</p>
+				<p class="benchmark-note">Online benchmark comparisons are not currently available because Nexaris-Survey uploads are disabled.</p>
+			</div>
+		</section>
+
+		<section class="download-section section-wrap" id="downloads">
+			<div class="download-heading">
+				<div>
+					<p class="eyebrow">Choose the image for your hardware</p>
+					<h2>Two ways to<br><span>get started.</span></h2>
+				</div>
+				<p>Browse the Nexaris releases for current images. Check the release notes for your exact board, Debian version, and any available checksums before downloading.</p>
+			</div>
+			<div class="download-grid">
+				<article class="download-card">
+					<div class="download-card-top">
+						<span class="download-type">LIVE IMAGE</span>
+						<span class="file-extension">.img.xz</span>
+					</div>
+					<div class="download-art live-art" aria-hidden="true"><span></span><i></i></div>
+					<h3>Flash and boot</h3>
+					<p>Compressed disk images for supported single-board computers and other listed targets. Write the image to compatible storage.</p>
+					<a class="button button-primary" href="https://github.com/nexaris-os/nexaris/releases">Browse .img.xz releases <span aria-hidden="true">↗</span></a>
+				</article>
+				<article class="download-card">
+					<div class="download-card-top">
+						<span class="download-type">INSTALLER IMAGE</span>
+						<span class="file-extension">.iso</span>
+					</div>
+					<div class="download-art installer-art" aria-hidden="true"><span></span><i></i></div>
+					<h3>Install from USB</h3>
+					<p>Bootable Clonezilla installer images for supported x86_64 systems. Boot from removable media to install Nexaris onto an internal drive.</p>
+					<a class="button button-secondary" href="https://github.com/nexaris-os/nexaris/releases">Browse .iso releases <span aria-hidden="true">↗</span></a>
+				</article>
+			</div>
+			<p class="download-footnote">Only use an image explicitly listed for your device. Nexaris is for fresh installations and does not upgrade existing DietPi systems.</p>
+		</section>
+
+		<section class="getting-started section-wrap" id="getting-started">
+			<div class="start-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+			<div class="start-copy">
+				<p class="eyebrow">Getting started</p>
+				<h2>Three steps<br>to Nexaris.</h2>
+				<p>Start from a fresh image for your exact board. Follow the image release notes and your board's instructions for writing and first boot.</p>
+				<a class="button button-primary" href="documentation.html">Read the installation guide <span aria-hidden="true">→</span></a>
+			</div>
+			<aside class="install-note">
+				<span class="note-mark" aria-hidden="true">!</span>
+				<div>
+					<strong>Fresh installations only</strong>
+					<p>Nexaris does not migrate existing DietPi installations. Do not switch an existing DietPi system to the Nexaris repository. Start with a fresh Nexaris image.</p>
+				</div>
+			</aside>
+			<div class="install-steps">
+				<div><span>01</span><strong>Choose your image</strong><p>Confirm the exact board model and read its release notes.</p></div>
+				<div><span>02</span><strong>Prepare storage</strong><p>Write the image using the instructions for your device.</p></div>
+				<div><span>03</span><strong>Boot and configure</strong><p>Power on and complete setup, or prepare automation in advance.</p></div>
+			</div>
+		</section>
+
+		<section class="community section-wrap" id="community">
+			<div>
+				<p class="eyebrow">Built in the open</p>
+				<h2>Make Nexaris<br><span>better together.</span></h2>
+			</div>
+			<p>Explore the source, ask the community, report a problem, or help improve the project. Nexaris is developed in the open with contributions from its community.</p>
+			<div class="community-links">
+				<a href="https://github.com/nexaris-os/nexaris">Source code <span aria-hidden="true">↗</span></a>
+				<a href="https://github.com/nexaris-os/nexaris/discussions">Community forum <span aria-hidden="true">↗</span></a>
+				<a href="https://nexaris-os.blogspot.com/">Nexaris blog <span aria-hidden="true">↗</span></a>
+				<a href="https://github.com/nexaris-os/nexaris/issues">Issues and requests <span aria-hidden="true">↗</span></a>
+				<a href="https://github.com/nexaris-os/nexaris/blob/master/CONTRIBUTING.md">Contributing guide <span aria-hidden="true">↗</span></a>
+			</div>
+		</section>
+	</main>
+
+	<footer class="site-footer">
+		<a class="brand" href="#top">
+			<img src="assets/nexaris-logo_32x32.png" alt="">
+			<span>NEXARIS</span>
+		</a>
+		<p>Lightweight justice for your single-board computer.</p>
+		<a class="footer-source" href="documentation.html">Documentation</a>
+		<a class="footer-source" href="https://github.com/nexaris-os/nexaris/discussions">Forum</a>
+		<a class="footer-source" href="https://nexaris-os.blogspot.com/">Blog</a>
+		<a class="footer-source" href="https://github.com/nexaris-os/nexaris">Open source on GitHub <span aria-hidden="true">↗</span></a>
+		<small>© Nexaris contributors</small>
+	</footer>
+</body>
+</html>

@@ -1,0 +1,141 @@
+#!/bin/bash
+{
+	#////////////////////////////////////
+	# Nexaris Function:
+	# - Synchronise system clock with network time
+	#
+	#////////////////////////////////////
+	# Created by Daniel Knight / daniel.knight@nexaris.com / nexaris.com
+	#
+	#////////////////////////////////////
+	#
+	# Info:
+	# - Location: /boot/nexaris/func/nexaris-timesync
+	# - Launched by nexaris-postboot.service, daily or hourly cron job based on CONFIG_NTP_MODE nexaris.txt setting
+	# - Launches systemd-timesyncd.service for network time sync
+	#
+	# Usage:
+	# - /boot/nexaris/func/nexaris-timesync
+	# - /boot/nexaris/func/nexaris-timesync 1 | Force new sync despite success flag
+	#////////////////////////////////////
+
+	# Import Nexaris-Globals --------------------------------------------------------------
+	. /boot/nexaris/func/nexaris-globals
+	readonly G_PROGRAM_NAME='nexaris-timesync'
+	G_CHECK_ROOT_USER "$@"
+	#G_INIT
+	# Import Nexaris-Globals --------------------------------------------------------------
+
+	readonly INPUT=$*
+	readonly FP_FLAG='/run/systemd/timesync/synchronized'
+	# Until first run setup finished, assume daemon mode, to keep systemd-timesyncd up and check its state.
+	# So automated first run setup does not fail with CONFIG_NTP_MODE=0, before users have a chance to install an alternative time sync daemon.
+	# nexaris-software applies the chosen mode at the end of the first run setup, right before setting G_NEXARIS_INSTALL_STAGE=2.
+	if (( $G_NEXARIS_INSTALL_STAGE == 2 ))
+	then
+		readonly CONFIG_NTP_MODE=$(sed -n '/^[[:blank:]]*CONFIG_NTP_MODE=/{s/^[^=]*=//p;q}' /boot/nexaris.txt)
+	else
+		readonly CONFIG_NTP_MODE=4
+	fi
+
+	Run_TimeSync()
+	{
+		[[ $INPUT == 1 ]] && G_EXEC rm -f "$FP_FLAG"
+		# Restart service to force a resync: timesyncd might have given up contacting a time server during early boot, at which case it waits for ConnectionRetrySec or longer, causing an unnecessary delay or even timeout.
+		G_EXEC systemctl restart systemd-timesyncd
+
+		# Loop until success or G_INTERACTIVE=0 timeout
+		if [[ ! $MAX_LOOPS_CHECK || ! $MAX_LOOPS_CHECK =~ ^[1-9][0-9]*$ ]]
+		then
+			MAX_LOOPS_CHECK=$(sed -n '/^[[:blank:]]*CONFIG_TIMESYNC_TIMEOUT=/{s/^[^=]*=//p;q}' /boot/nexaris.txt)
+			[[ $MAX_LOOPS_CHECK =~ ^[1-9][0-9]*$ ]] || MAX_LOOPS_CHECK=60 # seconds
+		fi
+		while :
+		do
+			for ((i=1; i<=$MAX_LOOPS_CHECK; i++))
+			do
+				# Check for flag
+				if [[ -f $FP_FLAG ]]
+				then
+					G_NEXARIS-NOTIFY 0 'Time sync completed'
+					EXIT_CODE=0
+					break 2
+
+				elif (( $i < $MAX_LOOPS_CHECK ))
+				then
+					G_NEXARIS-NOTIFY 2 "Waiting for time sync ($i/$MAX_LOOPS_CHECK)"
+					G_SLEEP 1
+				fi
+			done
+
+			G_NEXARIS-NOTIFY 1 'Time sync timed out'
+
+			G_WHIP_MENU_ARRAY=(
+
+				'Retry' ': (Recommended) Rerun network time sync'
+				'NTP mirror' ': Change the NTP mirror used'
+				'Override' ': (NOT RECOMMENDED) Ignore failure and override time sync status'
+			)
+
+			G_WHIP_DEFAULT_ITEM='Retry'
+			G_WHIP_MENU 'Network time sync has not yet completed or failed to update.\nTo prevent issues with outdated system time during installations, please select an option below.
+\nNB: We highly recommend choosing "Retry" first. Failing that, try to change the "NTP mirror".\n"Override" is a last resort and may cause follow-up issues due to incorrect system clock time.' || break
+
+			if [[ $G_WHIP_RETURNED_VALUE == 'NTP mirror' ]]
+			then
+				G_WHIP_MSG 'Nexaris-Config will now be launched on the next screen:\n - Select "NTP Mirror"\n - Select a different NTP mirror\n\nOnce completed, exit nexaris-config to resume.'
+				/boot/nexaris/nexaris-config 16
+
+			elif [[ $G_WHIP_RETURNED_VALUE == 'Override' ]]
+			then
+				EXIT_CODE=0
+				break
+			fi
+
+			# Start service again in case it failed: This has no effect when running already.
+			G_EXEC systemctl start systemd-timesyncd
+		done
+
+		# Stop service on oneshot modes, but recreate flag on success which is removed on service stop
+		(( $CONFIG_NTP_MODE < 4 )) || return "$EXIT_CODE"
+		G_EXEC systemctl stop systemd-timesyncd
+		(( $EXIT_CODE == 0 )) || return "$EXIT_CODE"
+		G_EXEC mkdir -p /run/systemd/timesync
+		> "$FP_FLAG"
+	}
+
+	#/////////////////////////////////////////////////////////////////////////////////////
+	# Main Loop
+	#/////////////////////////////////////////////////////////////////////////////////////
+	# Manual mode: Skip time sync
+	if [[ $CONFIG_NTP_MODE != [1-4] ]]
+	then
+		G_NEXARIS-NOTIFY 2 'Manual mode detected, skipping time sync'
+
+	# Regular mode and success flag exists: Run only once per boot session
+	elif [[ $INPUT != 1 && -f $FP_FLAG ]]
+	then
+		# Stop service on oneshot modes: https://github.com/nexaris-os/nexaris/issues/5256
+		(( $CONFIG_NTP_MODE < 4 )) && systemctl -q is-active systemd-timesyncd || exit 0
+		G_EXEC systemctl stop systemd-timesyncd
+		G_EXEC mkdir -p /run/systemd/timesync
+		> "$FP_FLAG"
+
+	# Container: Skip time sync
+	elif (( $G_HW_MODEL == 75 )) || grep -zaq '^container=' /proc/1/environ
+	then
+		G_NEXARIS-NOTIFY 2 'Container detected, skipping time sync'
+
+	# Forced mode or flag does not exist: Sync
+	else
+		EXIT_CODE=1
+		Run_TimeSync
+		# Print additional info on failure
+		(( $EXIT_CODE == 0 )) || G_NEXARIS-NOTIFY 2 'Please check the service logs for more information:\n - journalctl -u systemd-timesyncd'
+		exit "$EXIT_CODE"
+	fi
+
+	#-------------------------------------------------------------------------------------
+	exit 0
+	#-------------------------------------------------------------------------------------
+}

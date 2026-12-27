@@ -1,0 +1,54 @@
+#!/bin/bash
+{
+	#////////////////////////////////////
+	# Nexaris Cron.Daily script
+	#
+	#////////////////////////////////////
+	#
+	# Info:
+	# - Location: /etc/cron.daily/nexaris
+	#
+	#////////////////////////////////////
+
+	# Assure that whiptail dialogues are skipped, even when the script is called manually, since STDOUT is redirected
+	export G_INTERACTIVE=0
+
+	#----------------------------------------------------------------
+	# Main Loop
+	#----------------------------------------------------------------
+	# Sync system time if mode 2 (daily) is detected
+	grep -q '^[[:blank:]]*CONFIG_NTP_MODE=2' /boot/nexaris.txt && /boot/nexaris/func/nexaris-timesync 1
+	#----------------------------------------------------------------
+	# Check for Nexaris and/or APT updates
+	APT_UPDATE_MODE=$(sed -n '/^[[:blank:]]*CONFIG_CHECK_APT_UPDATES=/{s/^[^=]*=//p;q}' /boot/nexaris.txt)
+	if grep -q '^[[:blank:]]*CONFIG_CHECK_NEXARIS_UPDATES=1' /boot/nexaris.txt
+	then
+		/boot/nexaris/nexaris-update 2
+		[[ $APT_UPDATE_MODE == 2 && -f '/run/nexaris/.update_available' ]] && { . /boot/nexaris/func/nexaris-globals; G_AGUP -f; }
+
+	elif [[ $APT_UPDATE_MODE != 0 ]]
+	then
+		. /boot/nexaris/func/nexaris-globals
+		G_AGUP -f
+	fi
+	# Apply APT upgrades if chosen and available
+	[[ $APT_UPDATE_MODE == 2 && -f '/run/nexaris/.apt_updates' ]] && apt-get -qq upgrade &> /var/lib/nexaris/logs/nexaris-upgrade_apt.log
+	#----------------------------------------------------------------
+	# Sync Nexaris-RAMlog to disk: https://github.com/nexaris-os/nexaris/issues/4884
+	systemctl -q is-enabled nexaris-ramlog 2> /dev/null && /boot/nexaris/func/nexaris-ramlog 1
+	#----------------------------------------------------------------
+	# Nexaris-Backup daily
+	if [[ -f '/boot/nexaris/.nexaris-backup_settings' ]] && grep -q '^[[:blank:]]*DAILY_BACKUP=1' /boot/nexaris/.nexaris-backup_settings
+	then
+		/boot/nexaris/nexaris-backup backup
+	fi
+	#----------------------------------------------------------------
+	# Nexaris-Sync daily
+	if [[ -f '/boot/nexaris/.nexaris-sync_settings' ]] && grep -q '^[[:blank:]]*SYNC_CRONDAILY=1' /boot/nexaris/.nexaris-sync_settings
+	then
+		/boot/nexaris/nexaris-sync 1
+	fi
+	#----------------------------------------------------------------
+	exit
+	#----------------------------------------------------------------
+} > /dev/null

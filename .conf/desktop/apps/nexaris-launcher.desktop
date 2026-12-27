@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=Nexaris-Launcher
+Type=Application
+Comment=Menu system that allows you to run any of the Nexaris programs.
+Terminal=true
+Exec=/boot/nexaris/nexaris-launcher
+Icon=/var/lib/nexaris/nexaris-software/installed/desktop/icons/nexaris-icon.png
+Categories=ConsoleOnly;System;
+GenericName=Nexaris-Launcher

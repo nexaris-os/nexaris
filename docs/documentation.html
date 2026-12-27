@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#0d121e">
+	<meta name="description" content="Getting started with Nexaris: choose an image, install, configure, and find help.">
+	<title>Nexaris documentation — Getting started</title>
+	<link rel="icon" type="image/png" sizes="32x32" href="assets/nexaris-logo_32x32.png">
+	<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+	<header class="site-header">
+		<a class="brand" href="index.html" aria-label="Nexaris home">
+			<img src="assets/nexaris-logo_32x32.png" alt="">
+			<span>NEXARIS</span>
+		</a>
+		<nav aria-label="Main navigation">
+			<a href="index.html#features">Features</a>
+			<a href="index.html#software">Software</a>
+			<a href="index.html#downloads">Downloads</a>
+			<a href="https://github.com/nexaris-os/nexaris/discussions">Forum</a>
+			<a href="https://nexaris-os.blogspot.com/">Blog</a>
+			<a href="https://github.com/nexaris-os/nexaris">Source</a>
+		</nav>
+	</header>
+
+	<main class="docs-main">
+		<div class="docs-breadcrumb"><a href="index.html">Nexaris</a><span aria-hidden="true">/</span>Documentation</div>
+		<section class="docs-hero">
+			<p class="eyebrow">Nexaris documentation</p>
+			<h1>Get up and<br><span>running.</span></h1>
+			<p>A practical starting point for selecting a Nexaris image, installing it, and finding your way around the system.</p>
+		</section>
+
+		<div class="docs-layout">
+			<aside class="docs-sidebar" aria-label="On this page">
+				<strong>On this page</strong>
+				<a href="#choose-image">Choose an image</a>
+				<a href="#install">Install Nexaris</a>
+				<a href="#first-boot">First boot</a>
+				<a href="#tools">System tools</a>
+				<a href="#automation">Automation</a>
+				<a href="#benchmarks">Benchmarks and privacy</a>
+				<a href="#help">Get help</a>
+			</aside>
+
+			<div class="docs-content">
+				<section id="choose-image">
+					<p class="eyebrow">01 / Before you begin</p>
+					<h2>Choose the right image</h2>
+					<p>Use only an image published for your exact board or system. Read the release notes before downloading; image availability and supported Debian versions can differ by device.</p>
+					<div class="docs-callout">
+						<strong>Live image: <code>.img.xz</code></strong>
+						<p>A compressed disk image intended to be written directly to compatible storage such as an SD card or eMMC.</p>
+					</div>
+					<div class="docs-callout">
+						<strong>Installer image: <code>.iso</code></strong>
+						<p>A bootable Clonezilla installer for supported x86_64 systems. Boot it from removable media to install Nexaris onto an internal drive.</p>
+					</div>
+					<p>Get the available files from the <a href="https://github.com/nexaris-os/nexaris/releases">Nexaris releases</a>. When a matching SHA256 checksum is provided, verify the downloaded file before writing or booting it.</p>
+				</section>
+
+				<section id="install">
+					<p class="eyebrow">02 / Installation</p>
+					<h2>Install a fresh system</h2>
+					<ol class="docs-steps">
+						<li><strong>Confirm the target.</strong> Match the image name and release notes to your exact board or PC.</li>
+						<li><strong>Prepare removable storage.</strong> Follow the image-writing instructions for your device. Writing an image erases the selected drive.</li>
+						<li><strong>Boot and configure.</strong> Insert the prepared media or boot the installer ISO, then follow your device's first-boot process.</li>
+					</ol>
+					<div class="docs-warning">
+						<strong>Fresh installations only</strong>
+						<p>Nexaris does not provide an in-place migration from DietPi. Do not change an existing DietPi system to Nexaris repositories; back up anything important and use a fresh Nexaris image instead.</p>
+					</div>
+				</section>
+
+				<section id="first-boot">
+					<p class="eyebrow">03 / Set up your system</p>
+					<h2>First boot and configuration</h2>
+					<p>After the system starts, use Nexaris' configuration tools to adjust settings for your hardware and network. Consult your board's documentation for any board-specific boot or storage steps.</p>
+					<p>For unattended setup, prepare <code>nexaris.txt</code> before the first boot. The available options are defined in the Nexaris project source.</p>
+				</section>
+
+				<section id="tools">
+					<p class="eyebrow">04 / Included tools</p>
+					<h2>Manage Nexaris</h2>
+					<div class="tool-list">
+						<div><code>nexaris-config</code><span>Configure system and hardware settings.</span></div>
+						<div><code>nexaris-software</code><span>Browse and install available software.</span></div>
+						<div><code>nexaris-update</code><span>Check for and apply Nexaris updates.</span></div>
+						<div><code>nexaris-backup</code><span>Back up or restore system files.</span></div>
+						<div><code>nexaris-services</code><span>Manage service priorities and scheduling.</span></div>
+						<div><code>nexaris-benchmark</code><span>Measure CPU, RAM, storage, and LAN performance.</span></div>
+					</div>
+					<p>Tool availability can depend on the image, device, and installed software.</p>
+				</section>
+
+				<section id="automation">
+					<p class="eyebrow">05 / Optional</p>
+					<h2>Automate first boot</h2>
+					<p>Nexaris supports unattended installation settings through <code>nexaris.txt</code>. Review the configuration file and its comments in the source repository before changing options; incorrect values can affect first-boot setup.</p>
+					<a class="docs-link" href="https://github.com/nexaris-os/nexaris/blob/master/nexaris.txt">View nexaris.txt in the source <span aria-hidden="true">↗</span></a>
+				</section>
+
+				<section id="benchmarks">
+					<p class="eyebrow">06 / Performance and privacy</p>
+					<h2>Run benchmarks locally</h2>
+					<p><code>nexaris-benchmark</code> can run CPU, memory, filesystem, and LAN tests. Results are saved locally on the device.</p>
+					<div class="docs-warning">
+						<strong>Online comparisons are not available yet</strong>
+						<p>Nexaris-Survey uploads are currently disabled. Benchmark results are not sent to an online comparison service.</p>
+					</div>
+				</section>
+
+				<section id="help">
+					<p class="eyebrow">07 / Community</p>
+					<h2>Need a hand?</h2>
+					<p>Ask questions in the Nexaris community forum, report reproducible bugs, or browse the project source and contribution guide.</p>
+					<div class="docs-actions">
+						<a class="button button-primary" href="https://github.com/nexaris-os/nexaris/discussions">Visit the forum <span aria-hidden="true">↗</span></a>
+						<a class="button button-secondary" href="https://github.com/nexaris-os/nexaris/issues">Report an issue <span aria-hidden="true">↗</span></a>
+						<a class="button button-secondary" href="https://nexaris-os.blogspot.com/">Read the blog <span aria-hidden="true">↗</span></a>
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<a class="brand" href="index.html">
+			<img src="assets/nexaris-logo_32x32.png" alt="">
+			<span>NEXARIS</span>
+		</a>
+		<p>Lightweight justice for your single-board computer.</p>
+		<a class="footer-source" href="index.html">Back to home</a>
+		<a class="footer-source" href="https://nexaris-os.blogspot.com/">Blog</a>
+		<a class="footer-source" href="https://github.com/nexaris-os/nexaris">Open source on GitHub <span aria-hidden="true">↗</span></a>
+	</footer>
+</body>
+</html>

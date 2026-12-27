@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=Nexaris-JustBoom
+Type=Application
+Comment=Tweak your sound card, MPD and CAVA settings
+Terminal=true
+Exec=/boot/nexaris/misc/nexaris-justboom
+Icon=/var/lib/nexaris/nexaris-software/installed/desktop/icons/justboom.png
+Categories=ConsoleOnly;System;AudioVideo;
+GenericName=Nexaris-JustBoom

@@ -1,0 +1,12 @@
+[Unit]
+Description=Nexaris-CloudShell on main screen (tty1)
+Documentation=https://nexaris.com/docs/software/system_stats/#nexaris-cloudshell
+
+[Service]
+StandardOutput=tty
+TTYPath=/dev/tty1
+ExecStart=/boot/nexaris/nexaris-cloudshell 1
+ExecStopPost=/bin/echo 'Nexaris-CloudShell terminated, have a nice day!'
+
+[Install]
+WantedBy=multi-user.target

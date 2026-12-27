@@ -1,0 +1,14 @@
+[Unit]
+Description=Roon Bridge (Nexaris)
+Wants=network-online.target
+After=network-online.target sound.target
+
+[Service]
+SyslogIdentifier=Roon Bridge
+Environment=ROON_DATAROOT=/mnt/nexaris_userdata/roon
+Environment=ROON_ID_DIR=/mnt/nexaris_userdata/roon
+ExecStart=/etc/roonbridge/start.sh
+Restart=on-abort
+
+[Install]
+WantedBy=multi-user.target

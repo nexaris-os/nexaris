@@ -1,0 +1,57 @@
+#!/bin/bash
+{
+	#////////////////////////////////////
+	# Nexaris Function:
+	# - Creates a MariaDB database
+	#////////////////////////////////////
+	# Created by Daniel Knight / daniel.knight@nexaris.com / nexaris.com
+	#////////////////////////////////////
+	# Usage:
+	# - /boot/nexaris/func/create_mysql_db <DATABASE_NAME> <DATABASE_USER> <<< '<DATABASE_PW>'
+	# - The password is read from STDIN, to not show it in the process list. It is not required for the "root" user, which uses unix_socket authentication.
+	# - For backwards compatibility, it is still accepted as 3rd argument.
+	#
+	# Drop database:
+	# - mysqladmin -f drop <DATABASE_NAME>
+	#////////////////////////////////////
+
+	# Import Nexaris-Globals --------------------------------------------------------------
+	. /boot/nexaris/func/nexaris-globals
+	readonly G_PROGRAM_NAME='Nexaris-Create_MySQL_DB'
+	G_CHECK_ROOT_USER "$@"
+	G_INIT
+	# Import Nexaris-Globals --------------------------------------------------------------
+
+	# Grab input
+	readonly DATABASE_NAME=$1 DATABASE_USER=$2
+	DATABASE_PW=$3
+	[[ $DATABASE_PW || $DATABASE_USER == 'root' ]] || IFS= read -r DATABASE_PW
+
+	#/////////////////////////////////////////////////////////////////////////////////////
+	# Main Loop
+	#/////////////////////////////////////////////////////////////////////////////////////
+
+	# Skip database creation if already existent
+	[[ -d '/var/lib/mysql/'$DATABASE_NAME ]] && { G_NEXARIS-NOTIFY 2 "MariaDB database $DATABASE_NAME already exists. Aborting..."; exit 0; }
+
+	readonly MESSAGE="Creating MariaDB database $DATABASE_NAME for user $DATABASE_USER"
+	G_NEXARIS-NOTIFY 2 "$MESSAGE"
+
+	G_EXEC systemctl start mariadb
+
+	# Generate DB
+	# - 'identified by' overwrites unix_socket authentication, thus use this for non-root users only.
+	# - Database names can only be quoted via backticks, passwords only via single quotes, within which backslashes and single quotes need to be escaped.
+	# - The SQL statements are passed via STDIN, to not show the password in the process list.
+	grant_privileges=${DATABASE_PW//\\/\\\\} grant_privileges=${grant_privileges//\'/\\\'}
+	grant_privileges="grant all privileges on \`$DATABASE_NAME\`.* to '$DATABASE_USER'@localhost identified by '$grant_privileges';flush privileges"
+	[[ $DATABASE_USER != 'root' ]] || grant_privileges=
+	unset -v DATABASE_PW
+	mysql <<< "create database \`$DATABASE_NAME\`;$grant_privileges"
+	exit_code=$?
+
+	#-------------------------------------------------------------------------------------
+	G_NEXARIS-NOTIFY -1 "$exit_code" "$MESSAGE"
+	exit "$exit_code"
+	#-------------------------------------------------------------------------------------
+}
