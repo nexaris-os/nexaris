@@ -9,7 +9,7 @@ then
 	. /boot/nexaris/func/nexaris-globals
 else
 	# shellcheck disable=SC1090
-	. <(curl -sSf "https://raw.githubusercontent.com/${G_GITOWNER:-nexaris-os}/nexaris/${G_GITBRANCH:-master}/nexaris/func/nexaris-globals") || { echo 'Failed to download Nexaris-Globals, aborting ...'; exit 1; }
+	. <(curl -sSf "https://raw.githubusercontent.com/${G_GITOWNER:-nexaris-os}/nexaris/${G_GITBRANCH:-main}/nexaris/func/nexaris-globals") || { echo 'Failed to download Nexaris-Globals, aborting ...'; exit 1; }
 	export G_GITOWNER G_GITBRANCH G_HW_ARCH_NAME=$(uname -m) G_HW_MODEL=20
 	read -r debian_version < /etc/debian_version
 	case $debian_version in
@@ -46,7 +46,7 @@ DISTRO=8 # 7=Bookworm, 8=Trixie, 9=Forky
 PTTYPE='msdos'
 FSTYPE='ext4'
 VARIANT=
-GITBRANCH='master'
+GITBRANCH='main'
 GITOWNER='nexaris-os'
 EDITION=
 SUFFIX=
