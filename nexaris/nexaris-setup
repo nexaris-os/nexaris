@@ -1,0 +1,189 @@
+#!/bin/bash
+echo "Welcome to Nexaris 1! A highly optimized OS for your development needs."
+echo "Tip: Press Enter to accept a default, or type 'skip' into any prompt to skip it."
+echo ""
+
+# Helper: prompt_step <var_name> <prompt_text> <default_value> <display_label>
+prompt_step() {
+    local var_name="$1"
+    local prompt_text="$2"
+    local default_value="$3"
+    local display_label="$4"
+    local answer
+
+    if [ -n "$default_value" ]; then
+        echo "$prompt_text (default is $default_value):"
+    else
+        echo "$prompt_text:"
+    fi
+    read -r answer
+
+    if [ "${answer,,}" = "skip" ]; then
+        printf -v "$var_name" '%s' ""
+        echo "Skipping $display_label."
+        return 0
+    fi
+
+    if [ -z "$answer" ]; then
+        answer="$default_value"
+    fi
+
+    printf -v "$var_name" '%s' "$answer"
+    if [ -n "$answer" ]; then
+        echo "Set $display_label to $answer."
+    fi
+}
+
+# Helper: ask_yes_no <prompt_text> <default_y_or_n>
+ask_yes_no() {
+    local prompt_text="$1"
+    local default_choice="$2"
+    local answer
+
+    if [ "$default_choice" = "y" ]; then
+        echo "$prompt_text [Y/n]:"
+    else
+        echo "$prompt_text [y/N]:"
+    fi
+    read -r answer
+
+    if [ -z "$answer" ] || [ "${answer,,}" = "skip" ]; then
+        [ "$default_choice" = "y" ]
+        return
+    fi
+
+    case "${answer,,}" in
+        y|yes) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# --- Pre-setup survey ---
+include_web_data=false
+include_testing=false
+include_containers_cloud=false
+include_cicd_ops=false
+
+echo "Quick setup survey — choose a profile so we only ask what you need:"
+echo "  1) Web / Full-Stack       (Core + Database/Web server + Testing)"
+echo "  2) Backend / API          (Core + Database + Testing + Containers/Cloud)"
+echo "  3) CLI / Library          (Core + Testing)"
+echo "  4) DevOps / Infrastructure (Core + Containers/Cloud + CI/CD & Ops)"
+echo "  5) Minimal                (Core only)"
+echo "  6) Custom                 (Pick sections manually)"
+echo "Enter profile number (default is 5):"
+read -r profile
+
+if [ "${profile,,}" = "skip" ] || [ -z "$profile" ]; then
+    profile="5"
+fi
+
+case "$profile" in
+    1)
+        include_web_data=true
+        include_testing=true
+        ;;
+    2)
+        include_web_data=true
+        include_testing=true
+        include_containers_cloud=true
+        ;;
+    3)
+        include_testing=true
+        ;;
+    4)
+        include_containers_cloud=true
+        include_cicd_ops=true
+        ;;
+    5)
+        # Core only
+        ;;
+    6)
+        ask_yes_no "Include database & web server setup?" "n" && include_web_data=true
+        ask_yes_no "Include testing framework setup?" "n" && include_testing=true
+        ask_yes_no "Include containers, orchestration & cloud setup?" "n" && include_containers_cloud=true
+        ask_yes_no "Include CI/CD, monitoring, logging, deployment & security setup?" "n" && include_cicd_ops=true
+        ;;
+    *)
+        echo "Unrecognized choice '$profile'; defaulting to Minimal (Core only)."
+        ;;
+esac
+
+echo ""
+echo "--- Core Setup ---"
+prompt_step name "Enter your name" "" "name"
+if [ -n "$name" ]; then
+    echo "Hello, $name! Let's finish setting up your environment."
+fi
+
+prompt_step install_dir "Choose your preferred installation directory" "/opt/nexaris" "installation directory"
+if [ -n "$install_dir" ]; then
+    echo "Installing Nexaris in $install_dir..."
+    mkdir -p "$install_dir"
+fi
+
+prompt_step language "Choose your preferred programming language" "Python" "programming language"
+prompt_step ide "Choose your preferred IDE" "VS Code" "IDE"
+prompt_step vcs "Choose your preferred version control system" "Git" "version control system"
+prompt_step package_manager "Choose your preferred package manager" "pip" "package manager"
+
+if $include_web_data; then
+    echo ""
+    echo "--- Web & Data ---"
+    prompt_step db "Choose your preferred database" "SQLite" "database"
+    if [ "$profile" != "2" ]; then
+        prompt_step web_server "Choose your preferred web server" "Nginx" "web server"
+    fi
+fi
+
+if $include_testing; then
+    echo ""
+    echo "--- Testing ---"
+    prompt_step testing_framework "Choose your preferred testing framework" "pytest" "testing framework"
+fi
+
+if $include_containers_cloud; then
+    echo ""
+    echo "--- Containers & Cloud ---"
+    prompt_step container_tool "Choose your preferred containerization tool" "Docker" "containerization tool"
+    prompt_step orchestration_tool "Choose your preferred orchestration tool" "Kubernetes" "orchestration tool"
+    prompt_step cloud_provider "Choose your preferred cloud provider" "AWS" "cloud provider"
+fi
+
+if $include_cicd_ops; then
+    echo ""
+    echo "--- CI/CD & Ops ---"
+    prompt_step cicd_tool "Choose your preferred CI/CD tool" "Jenkins" "CI/CD tool"
+    prompt_step monitoring_tool "Choose your preferred monitoring tool" "Prometheus" "monitoring tool"
+    prompt_step logging_tool "Choose your preferred logging tool" "ELK Stack" "logging tool"
+    prompt_step deployment_strategy "Choose your preferred deployment strategy" "Blue-Green Deployment" "deployment strategy"
+    prompt_step security_tool "Choose your preferred security tool" "OWASP ZAP" "security tool"
+fi
+
+echo ""
+echo "--- Setup Summary ---"
+for entry in \
+    "Name:$name" \
+    "Install dir:$install_dir" \
+    "Language:$language" \
+    "IDE:$ide" \
+    "VCS:$vcs" \
+    "Package manager:$package_manager" \
+    "Database:$db" \
+    "Web server:$web_server" \
+    "Testing:$testing_framework" \
+    "Containers:$container_tool" \
+    "Orchestration:$orchestration_tool" \
+    "Cloud:$cloud_provider" \
+    "CI/CD:$cicd_tool" \
+    "Monitoring:$monitoring_tool" \
+    "Logging:$logging_tool" \
+    "Deployment:$deployment_strategy" \
+    "Security:$security_tool"; do
+    label="${entry%%:*}"
+    value="${entry#*:}"
+    if [ -n "$value" ]; then
+        echo "  $label: $value"
+    fi
+done
+echo "Setup complete!"
