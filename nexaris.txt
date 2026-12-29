@@ -69,7 +69,7 @@ AUTO_UNMASK_LOGIND=0
 # - Add as many APT package names as you wish, separated by space.
 # - They will be installed after nexaris-software options and before the script defined via AUTO_SETUP_CUSTOM_SCRIPT_EXEC (see below) is executed.
 # - E.g. the following (without the leading "#") will install the APT packages iotop, iptables and xz-utils:
-#AUTO_SETUP_APT_INSTALLS=iotop iptables xz-utils
+#AUTO_SETUP_APT_INSTALLS=iotop iptables xz-utils mate-utils alsa-utils apt apt-utils blueman bluez-firmware ca-certificates console-setup dbus dbus-user-session dosfstools e2fsprogs engrampa ethtool fdisk firefox-esr firmware-atheros firmware-brcm80211 firmware-iwlwifi firmware-mediatek firmware-realtek grub-efi-amd64 grub-efi-amd64-signed gtk2-engines-murrine gtk2-engines-pixbuf initramfs-tools intel-microcode iputils-ping iw kmod libnotify-bin lightdm linux-image-amd64 locales login mate-applets mate-desktop-environment-core mate-media mate-notification-daemon mate-power-manager mate-utils mount nano network-manager network-manager-gnome passwd pciutils pluma procps rfkill shim-signed sudo systemd-sysv systemd-timesyncd tzdata udev upower usbutils whiptail wireless-regdb wpasupplicant x11-utils x11-xserver-utils xfonts-base xinit xserver-xorg-core xserver-xorg-input-libinput xterm
 
 # Custom pre-script
 # - Allows you to automatically execute a custom script on first boot, before network is up.
